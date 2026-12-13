@@ -365,7 +365,7 @@ function bookCard(b,e,rank,rest){
         ${e.n&&e.n<3?'<span class="pill warn">売却件数少</span>':''}${over?'<span class="pill ng">残り枠オーバー</span>':''}
         ${!e.pass?e.reasons.map(r=>`<span class="pill ng">${esc(r)}</span>`).join(''):''}${libPill(b.isbn)}</div>
       <div class="nums">
-        ${numBox('Amazon価格',yen(b.price),b.price?'新品・税込':(b.price_note?'在庫なし':'確認不可'))}
+        ${numBox(b.price_label||'Amazon価格',yen(b.price),b.price?(b.price_label?'税込':'新品・税込'):(b.price_note?'在庫なし':'確認不可'))}
         ${numBox('メルカリ売却相場',e.n?yen(e.med):'確認不可',e.n?`${e.n}件 ${yen(e.smin)}〜${yen(e.smax)}`:'売り切れ0件')}
         ${numBox('出品中（競合）',e.ocount+'件',e.omin?'最安 '+yen(e.omin):'')}
         ${numBox('想定売却価格',e.expected!=null?yen(e.expected):'—',e.retention!=null?'維持率 '+pct(e.retention):'')}
@@ -374,7 +374,7 @@ function bookCard(b,e,rank,rest){
         ${numBox('実質負担',e.burden!=null?yen(e.burden):'—','購入価格−手取り','key')}
       </div>
       ${b.comment?`<div class="why">💡 ${esc(b.comment)}</div>`:''}
-      <div class="why">実務での有用性 <b>${stars(b.usefulness)}</b>　需要の続きやすさ <b>${stars(b.demand)}</b>　<span title="${esc(e.fit.why)}">📏 ${b.size&&b.size.h?`${b.size.h}×${b.size.w}×${b.size.t}mm`:'寸法不明'}${b.size&&b.size.weight_g?' '+b.size.weight_g+'g':''}</span></div>
+      <div class="why">実務での有用性 <b>${stars(b.usefulness)}</b>　需要の続きやすさ <b>${stars(b.demand)}</b>　<span title="${esc(e.fit.why)}">📏 ${b.size&&b.size.h?`${b.size.h}×${b.size.w}×${b.size.t}mm${b.size_note?'（推定）':''}`:'寸法不明'}${b.size&&b.size.weight_g?' '+b.size.weight_g+'g':''}</span></div>
       <div class="acts">
         <button class="qb w ${picked?'on':''}" data-act="pick">☆ 気になる</button>
         <button class="qb b ${bought?'on':''}" data-act="buy">${bought?'✔ 購入済み':'🛒 購入した'}</button>
@@ -430,7 +430,7 @@ function detailModal(b){
     <h2>${esc(b.title)}</h2><div class="meta">${esc(b.author)}／${esc(b.publisher)}／ISBN ${esc(b.isbn)}</div>
     <h3>計算</h3>
     <table class="t"><tbody>
-     <tr><td class="l">Amazon価格（新品・税込）</td><td>${yen(b.price)}</td></tr>
+     <tr><td class="l">${esc(b.price_label||'Amazon価格（新品')}${b.price_label?'（税込）':'・税込）'}</td><td>${yen(b.price)}</td></tr>
      <tr><td class="l">メルカリで売れた価格（${e.n}件）</td><td>中央値 ${yen(e.med)}（${yen(e.smin)}〜${yen(e.smax)}）</td></tr>
      <tr><td class="l">いま出品中（競合）</td><td>${e.ocount}件${e.omin?'・最安 '+yen(e.omin):''}</td></tr>
      <tr><td class="l">想定売却価格</td><td>${yen(e.expected)}<div class="hint">売れた価格の中央値。中央値より安い出品があればその最安値に合わせる（売れた最安値より下げない）。売却実績が1〜2件のときは控えめに最安値を使う</div></td></tr>
@@ -440,7 +440,7 @@ function detailModal(b){
      <tr><td class="l"><b>実質負担</b></td><td><b>${yen(e.burden)}</b></td></tr>
      <tr><td class="l">ネコポス判定</td><td class="l">${esc(e.fit.label)}：${esc(e.fit.why)}</td></tr>
     </tbody></table>
-    ${b.price_note?`<p class="hint">💴 ${esc(b.price_note)}</p>`:''}${m.note?`<p class="hint">📝 ${esc(m.note)}</p>`:''}
+    ${b.price_note?`<p class="hint">💴 ${esc(b.price_note)}</p>`:''}${b.size_note?`<p class="hint">📏 ${esc(b.size_note)}</p>`:''}${m.note?`<p class="hint">📝 ${esc(m.note)}</p>`:''}
     <h3>確認したメルカリの売り切れ（一部）</h3><ul class="hint">${items||'<li>なし</li>'}</ul>
     <h3>情報ソース</h3><ul class="hint">${src}</ul>
     <div class="row"><button class="btn" id="mClose">閉じる</button></div>

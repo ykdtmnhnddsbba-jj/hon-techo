@@ -37,6 +37,8 @@ PRICE_NOTE = json.load(open(os.path.join(RAW, 'price_note.json'))) if os.path.ex
 books, excluded = [], []
 for isbn, (genres, use, dem, comment) in A.items():
     a = amz.get(isbn)
+    if a is None and month >= '2026-12':
+        continue  # 2026-12 以降は amazon.json（書誌情報）にある本だけを対象にする
     r = mer.get(isbn, {})
     if not a:
         excluded.append({'title': isbn, 'reason': 'Amazonの書誌情報を取得できず'}); continue
@@ -51,9 +53,10 @@ for isbn, (genres, use, dem, comment) in A.items():
     b = {
         'isbn': isbn, 'asin': isbn, 'title': a['t'], 'author': a.get('by', ''), 'publisher': a.get('pub', ''),
         'release_date': rd, 'in_window': bool(rd and wfrom <= rd <= wto), 'genres': genres, 'genre_ok': True,
-        'price': yen(a.get('price')), 'price_note': PRICE_NOTE.get(isbn, ''), 'pages': int(a['pages']) if a.get('pages') else None,
+        'price': yen(a.get('price')), 'price_label': ('定価' if a.get('rb') else 'Amazon価格（11/23時点）') if month >= '2026-12' else '', 'price_note': PRICE_NOTE.get(isbn, ''), 'pages': int(a['pages']) if a.get('pages') else None,
         'amazon_rank': int(a['rank'].replace(',', '')) if a.get('rank') else None,
         'size': size,
+        'size_note': ('寸法は推定（高さ＝紀伊國屋の表記、幅＝' + a.get('fmt', '判型') + 'の標準、厚さ＝ページ数×0.065mm＋2mm）。実物で確認を' if a.get('size_est') else ''),
         'mercari': {
             'checked_at': rat, 'search_keyword': kw,
             'sold_count': len(sold), 'sold_prices': sold,
@@ -65,8 +68,13 @@ for isbn, (genres, use, dem, comment) in A.items():
             'note': r.get('note', ''), 'raw_hits': r.get('raw'),
         },
         'usefulness': use, 'demand': dem, 'comment': comment,
-        'sources': [
-            {'label': 'Amazon.co.jp 商品ページ（価格・発売日・寸法・重量・売れ筋順位）', 'url': f'https://www.amazon.co.jp/dp/{isbn}'},
+        'sources': ([
+            {'label': '楽天ブックス 商品ページ（定価・発売日・ページ数）', 'url': f"https://books.rakuten.co.jp/rb/{a['rb']}/"},
+            {'label': '紀伊國屋書店 商品ページ（判型・高さ）', 'url': f"https://www.kinokuniya.co.jp/f/dsg-01-{a['isbn13']}"},
+            {'label': 'Amazon.co.jp 商品ページ（未確認）', 'url': f'https://www.amazon.co.jp/dp/{isbn}'},
+        ] if a.get('rb') else [
+            {'label': 'Amazon.co.jp 商品ページ（価格・発売日・寸法・重量・売れ筋順位。' + ('2026-11-23 時点' if month >= '2026-12' else '調査日時点') + '）', 'url': f'https://www.amazon.co.jp/dp/{isbn}'},
+        ]) + [
             {'label': 'メルカリ 売り切れ検索（売れた価格）', 'url': f'https://jp.mercari.com/search?keyword={q}&status=sold_out'},
             {'label': 'メルカリ 出品中検索（競合）', 'url': f'https://jp.mercari.com/search?keyword={q}&status=on_sale'},
         ],
@@ -75,8 +83,8 @@ for isbn, (genres, use, dem, comment) in A.items():
 
 out = {
     '_readme': {
-        'about': '本の手帖の候補データ。Claudeが調査日時点でAmazon.co.jpとメルカリを確認した結果。',
-        'price': 'Amazon.co.jpの新品価格（税込）',
+        'about': '本の手帖の候補データ。Claudeが調査日時点で' + ('Amazon.co.jp' if month < '2026-12' else '楽天ブックス・紀伊國屋書店') + 'とメルカリを確認した結果。',
+        'price': 'Amazon.co.jpの新品価格（税込）' if month < '2026-12' else '定価（税込）。楽天ブックス表記、前回からの本は2026-11-23時点のAmazon価格',
         'size': 'Amazon商品ページの寸法をmmに換算（h=高さ, w=幅, t=厚さ）。weight_g=重量',
         'mercari.sold_prices': 'メルカリ「売り切れ」検索の結果のうち、書名が一致した商品の価格（＝実際に売れた価格）。検索結果は最大120件まで、売れた時期は未確認',
         'mercari.on_sale_prices': 'メルカリ「出品中」検索で書名が一致した商品の価格（＝競合の出品価格。売れた価格ではない）',
@@ -84,8 +92,12 @@ out = {
     },
     'month': month, 'label': f'{int(month[:4])}年{int(month[5:])}月の調査', 'researched_at': rat,
     'window': {'from': wfrom, 'to': wto},
-    'notes': [
+    'notes': ([
+        'この月は Amazon.co.jp を開けなかったため、母集団は楽天ブックス「パソコン・システム開発」「ビジネス・経済・就職」週間ランキング（各360位まで）＋前回（2026-11）の候補のうち対象期間に発売されたIT・ビジネス書。',
+        '価格は定価（税込）。新刊は再販制度で Amazon の新品価格も定価と同じだが、Amazon 本体の在庫は未確認。前回からの本の寸法・重量は 2026-11-23 時点の Amazon 表記、新しく入った本の寸法は推定（紀伊國屋の判型・高さ＋ページ数から厚さを推定）なので、ネコポス判定は実物で確認を。',
+    ] if month >= '2026-12' else [
         '候補の母集団：Amazon.co.jp「コンピュータ・IT」「ビジネス・経済」の新着ランキング・売れ筋ランキング（各1〜2ページ）に載った本のうち、対象期間に発売されたIT・ビジネス書。',
+    ]) + [
         'メルカリは内蔵ブラウザで「売り切れ」「出品中」を書名で検索し、書名が一致したものだけ数えています（旧版・別の本・セット売りは除外）。',
         '発売から2週間以内の本は、まだ中古が出回っておらず売却実績0件になりやすい点に注意。',
         '年度版（〜2027など）は翌年版が出ると相場が大きく下がるため、早めに読んで売る前提です。',

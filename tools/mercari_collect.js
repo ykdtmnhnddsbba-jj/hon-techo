@@ -10,9 +10,9 @@ window.__ms=async(kw,status)=>{const prev=window.__scrape().map(x=>x.id).slice(0
   // 売り切れ検索は「SOLD」表示のある商品だけ、出品中検索は「SOLD」表示のない商品だけ数える（2026-11-23: 混ざる事例あり）
   window.scrollTo(0,0);return window.__scrape(status==='sold_out')};
 window.__runMercari=()=>{window.__res2={};window.__done2=false;(async()=>{for(const [a,kw] of window.__B){try{const s=await window.__ms(kw,'sold_out');const o=await window.__ms(kw,'on_sale');window.__res2[a]={s,o}}catch(e){window.__res2[a]={err:String(e)}}}window.__done2=true})();return 'started'};
-// 書名一致だけ残す（NFKC・小文字・記号/空白除去後に、トークンが全部含まれるもの。トークン内の | はOR）
+// 書名一致だけ残す（NFKC・小文字・記号/空白除去後に、トークンが全部含まれるもの。トークン内の | はOR、先頭が ! のトークンは除外語）
 window.__matchOut=()=>{const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s　\[\]［］【】「」『』()（）・,，、。!！?？~〜―─-]/g,'');
   const out={};for(const [a,kw,tok] of window.__B){const v=window.__res2[a];if(!v||v.err){out[a]={kw,err:v&&v.err};continue}
-    const m=x=>tok.every(t=>t.split('|').some(tt=>norm(x.name).includes(norm(tt))));const ms=v.s.filter(m),mo=v.o.filter(m);
+    const pos=tok.filter(t=>t[0]!=='!'),neg=tok.filter(t=>t[0]==='!').map(t=>t.slice(1));const m=x=>pos.every(t=>t.split('|').some(tt=>norm(x.name).includes(norm(tt))))&&!neg.some(t=>norm(x.name).includes(norm(t)));const ms=v.s.filter(m),mo=v.o.filter(m);
     out[a]={kw,sp:ms.map(x=>x.price),si:ms.slice(0,8).map(x=>[x.id,x.name.slice(0,40),x.price]),op:mo.map(x=>x.price),raw:[v.s.length,v.o.length]}}
   return out};
